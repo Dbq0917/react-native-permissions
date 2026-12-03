@@ -1,5 +1,6 @@
-import {Alert, Platform} from 'react-native';
+import {Alert, AppState, Platform} from 'react-native';
 import type {Contract} from './contract';
+import type {PermissionForegroundSubscriber} from './permissionCoordinator';
 import NativeModule from './specs/NativeRNPermissions';
 import type {NotificationsResponse, Permission, PermissionStatus, Rationale} from './types';
 import {
@@ -9,6 +10,19 @@ import {
   requestLocationAccuracy,
 } from './unsupportedMethods';
 import {uniq} from './utils';
+
+/** Invalidates the coordinator cache whenever the app returns to the foreground. */
+export const subscribeToForeground: PermissionForegroundSubscriber = (listener) => {
+  const subscription = AppState.addEventListener('change', (nextState) => {
+    if (nextState === 'active') {
+      listener();
+    }
+  });
+
+  return (): void => {
+    subscription.remove();
+  };
+};
 
 const POST_NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS' as Permission;
 const USES_LEGACY_NOTIFICATIONS = (Platform.OS === 'android' ? Platform.Version : 0) < 33;

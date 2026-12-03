@@ -1,4 +1,6 @@
+import {AppState} from 'react-native';
 import type {Contract} from './contract';
+import type {PermissionForegroundSubscriber} from './permissionCoordinator';
 import NativeModule from './specs/NativeRNPermissions';
 import type {NotificationsResponse, PermissionStatus} from './types';
 import {
@@ -10,6 +12,19 @@ import {
   requestLocationAccuracy,
 } from './unsupportedMethods';
 import {uniq} from './utils';
+
+/** Invalidates the coordinator cache whenever the app returns to the foreground. */
+export const subscribeToForeground: PermissionForegroundSubscriber = (listener) => {
+  const subscription = AppState.addEventListener('change', (nextState) => {
+    if (nextState === 'active') {
+      listener();
+    }
+  });
+
+  return (): void => {
+    subscription.remove();
+  };
+};
 
 const openSettings: Contract['openSettings'] = async () => {
   await NativeModule.openSettings('N/A');

@@ -442,6 +442,17 @@ The user experience (UX) is excellent on iOS and acceptable on Android, consider
 >
 > The exact timing may vary depending on the Android version and device. For more informations, see the official [Android 11 permissions documentation](https://developer.android.com/about/versions/11/privacy/permissions#one-time-permission).
 
+### Request coordination and status cache
+
+Every public `check` and `request` call goes through a shared coordination layer, so multiple entry points (for example a permission screen and an onboarding overlay) can safely ask for the same permission at the same time:
+
+- Concurrent `request` calls for the same permission are merged onto a single native flight. The previous binding is closed before the new one is bound, which guarantees only one system authorization dialog is presented and every caller receives the same result.
+- Status reads are served from a short-lived cache (a few seconds). Cache writes are generation guarded, so a superseded request resolving late can never overwrite the entry published by the current request.
+- The cache is actively invalidated when the app returns to the foreground (`AppState` changes to `active`), so permission changes made in the system Settings are observed by the next read instead of the stale value from before the app was backgrounded.
+- A status that is already `granted` or `limited` is returned without invoking the native request, so an already granted permission never prompts again.
+
+You can also drop the cache yourself with `invalidatePermissionCache` (see [Methods](#methods)).
+
 ## API
 
 ### Supported permissions
@@ -781,6 +792,21 @@ import {request, PERMISSIONS} from 'react-native-permissions';
 request(PERMISSIONS.IOS.CAMERA).then((status) => {
   // …
 });
+```
+
+#### invalidatePermissionCache
+
+Drops cached permission statuses. The library already invalidates the cache automatically when the app returns to the foreground, but you can call this after any out-of-band permission change (for example a custom Settings flow) to force the next `check`/`request` to read the native status again.
+
+```ts
+function invalidatePermissionCache(permission?: Permission): void;
+```
+
+```ts
+import {invalidatePermissionCache, PERMISSIONS} from 'react-native-permissions';
+
+invalidatePermissionCache(PERMISSIONS.IOS.CAMERA); // one permission
+invalidatePermissionCache(); // every permission
 ```
 
 #### checkNotifications
