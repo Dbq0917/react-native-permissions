@@ -1,4 +1,5 @@
 import {Alert, Platform} from 'react-native';
+import {fromStatuses} from './batch';
 import type {Contract} from './contract';
 import NativeModule from './specs/NativeRNPermissions';
 import type {NotificationsResponse, Permission, PermissionStatus, Rationale} from './types';
@@ -92,10 +93,19 @@ const requestMultiple: Contract['requestMultiple'] = (permissions) => {
   return NativeModule.requestMultiple(uniq(permissions)) as ReturnType<Contract['requestMultiple']>;
 };
 
+const checkDetailed: Contract['checkDetailed'] = async (permissions) => {
+  return fromStatuses(await checkMultiple(permissions));
+};
+
+const requestDetailed: Contract['requestDetailed'] = async (permissions) => {
+  return fromStatuses(await requestMultiple(permissions));
+};
+
 export const methods: Contract = {
   canScheduleExactAlarms,
   canUseFullScreenIntent,
   check,
+  checkDetailed,
   checkLocationAccuracy,
   checkMultiple,
   checkNotifications,
@@ -103,6 +113,7 @@ export const methods: Contract = {
   openPhotoPicker,
   openSettings,
   request,
+  requestDetailed,
   requestLocationAccuracy,
   requestMultiple,
   requestNotifications,

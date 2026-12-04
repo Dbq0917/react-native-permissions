@@ -1,3 +1,4 @@
+import {fromStatuses} from '../batch';
 import type {Contract} from '../contract';
 import {PERMISSIONS as PERMISSIONS_ANDROID} from '../permissions.android';
 import {PERMISSIONS as PERMISSIONS_IOS} from '../permissions.ios';
@@ -82,6 +83,14 @@ export const requestMultiple: Contract['requestMultiple'] = jest.fn(async (permi
   return output as Awaited<ReturnType<Contract['requestMultiple']>>;
 });
 
+export const checkDetailed: Contract['checkDetailed'] = jest.fn(async (permissions) =>
+  fromStatuses(await checkMultiple(permissions)),
+);
+
+export const requestDetailed: Contract['requestDetailed'] = jest.fn(async (permissions) =>
+  fromStatuses(await requestMultiple(permissions)),
+);
+
 export default {
   PERMISSIONS,
   RESULTS,
@@ -89,6 +98,7 @@ export default {
   canScheduleExactAlarms,
   canUseFullScreenIntent,
   check,
+  checkDetailed,
   checkLocationAccuracy,
   checkMultiple,
   checkNotifications,
@@ -96,6 +106,7 @@ export default {
   openPhotoPicker,
   openSettings,
   request,
+  requestDetailed,
   requestLocationAccuracy,
   requestMultiple,
   requestNotifications,

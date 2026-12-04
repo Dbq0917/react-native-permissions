@@ -1,8 +1,8 @@
+import {settlePermissions, toStatuses} from './batch';
 import type {Contract} from './contract';
 import NativeModule from './specs/NativeRNPermissions';
 import type {LocationAccuracy, NotificationsResponse, PermissionStatus} from './types';
 import {canScheduleExactAlarms, canUseFullScreenIntent} from './unsupportedMethods';
-import {uniq} from './utils';
 
 const openContactPicker: Contract['openContactPicker'] = async () => {
   await NativeModule.openContactPicker();
@@ -49,29 +49,26 @@ const requestNotifications: Contract['requestNotifications'] = async (
 };
 
 const checkMultiple: Contract['checkMultiple'] = async (permissions) => {
-  const output: Record<string, PermissionStatus> = {};
-
-  for (const permission of uniq(permissions)) {
-    output[permission] = await check(permission);
-  }
-
-  return output as Awaited<ReturnType<Contract['checkMultiple']>>;
+  return toStatuses(await settlePermissions(permissions, check));
 };
 
 const requestMultiple: Contract['requestMultiple'] = async (permissions) => {
-  const output: Record<string, PermissionStatus> = {};
+  return toStatuses(await settlePermissions(permissions, request));
+};
 
-  for (const permission of uniq(permissions)) {
-    output[permission] = await request(permission);
-  }
+const checkDetailed: Contract['checkDetailed'] = (permissions) => {
+  return settlePermissions(permissions, check);
+};
 
-  return output as Awaited<ReturnType<Contract['requestMultiple']>>;
+const requestDetailed: Contract['requestDetailed'] = (permissions) => {
+  return settlePermissions(permissions, request);
 };
 
 export const methods: Contract = {
   canScheduleExactAlarms,
   canUseFullScreenIntent,
   check,
+  checkDetailed,
   checkLocationAccuracy,
   checkMultiple,
   checkNotifications,
@@ -79,6 +76,7 @@ export const methods: Contract = {
   openPhotoPicker,
   openSettings,
   request,
+  requestDetailed,
   requestLocationAccuracy,
   requestMultiple,
   requestNotifications,

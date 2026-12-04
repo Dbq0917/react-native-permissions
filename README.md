@@ -828,7 +828,7 @@ requestNotifications(['alert', 'sound']).then(({status, settings}) => {
 
 #### checkMultiple
 
-Check multiples permissions in parallel.
+Check multiple permissions in parallel. Duplicated entries are only checked once, and every requested permission is present in the resolved object.
 
 > [!IMPORTANT]  
 > On Android, the `checkMultiple` function will never return a `blocked` status. You need to call `requestMultiple` to obtain that information.
@@ -850,7 +850,7 @@ checkMultiple([PERMISSIONS.IOS.CAMERA, PERMISSIONS.IOS.FACE_ID]).then((statuses)
 
 #### requestMultiple
 
-Request multiple permissions in sequence.
+Request multiple permissions in parallel. Duplicated entries are only requested once, and every requested permission is present in the resolved object.
 
 ```ts
 function requestMultiple<P extends Permission[]>(
@@ -865,6 +865,78 @@ requestMultiple([PERMISSIONS.IOS.CAMERA, PERMISSIONS.IOS.FACE_ID]).then((statuse
   console.log('Camera', statuses[PERMISSIONS.IOS.CAMERA]);
   console.log('FaceID', statuses[PERMISSIONS.IOS.FACE_ID]);
 });
+```
+
+#### checkDetailed
+
+Like `checkMultiple`, but each permission gets its own entry containing a `status` and, when the lookup fails, an `error` reason. A single failure never prevents the other permissions from being resolved: failed entries fall back to `RESULTS.UNAVAILABLE` with the attached reason.
+
+```ts
+type PermissionCheckResult = {
+  status: PermissionStatus;
+  error?: string;
+};
+
+function checkDetailed<P extends Permission[]>(
+  permissions: P,
+): Promise<Record<P[number], PermissionCheckResult>>;
+```
+
+```ts
+import {checkDetailed, PERMISSIONS} from 'react-native-permissions';
+
+checkDetailed([PERMISSIONS.IOS.CAMERA, PERMISSIONS.IOS.FACE_ID]).then((results) => {
+  console.log('Camera', results[PERMISSIONS.IOS.CAMERA]);
+  // {status: 'granted'} or {status: 'unavailable', error: '…'}
+});
+```
+
+#### requestDetailed
+
+Same contract as `checkDetailed`, but performs a request for every permission instead of a plain check.
+
+```ts
+function requestDetailed<P extends Permission[]>(
+  permissions: P,
+): Promise<Record<P[number], PermissionCheckResult>>;
+```
+
+#### createPermissionChecker
+
+Creates a stateful checker that solves the two issues screens run into when several callers read the same permissions:
+
+- each call is tagged with a generation, so a response from an older call can never overwrite the conclusion of a newer one (responses may still resolve out of order, but the snapshot stays consistent);
+- when the app comes back to the foreground (`AppState` becomes `active`), every permission previously watched is automatically re-read, so conclusions changed from the system settings are picked up without restarting the app.
+
+Call `remove()` to detach the `AppState` listener when the checker is no longer needed.
+
+```ts
+type PermissionChecker = {
+  check<P extends Permission[]>(permissions: P): Promise<Record<P[number], PermissionCheckResult>>;
+  refresh<P extends Permission[]>(
+    permissions: P,
+  ): Promise<Record<P[number], PermissionCheckResult>>;
+  getSnapshot(): Record<string, PermissionCheckResult>;
+  remove(): void;
+};
+
+function createPermissionChecker(options?: {recheckOn?: AppStateStatus}): PermissionChecker;
+```
+
+```ts
+import {createPermissionChecker, PERMISSIONS} from 'react-native-permissions';
+
+const checker = createPermissionChecker();
+
+// First overlay and the camera screen can both read the same permission.
+checker.check([PERMISSIONS.IOS.CAMERA]).then((results) => {
+  console.log(results[PERMISSIONS.IOS.CAMERA]);
+});
+
+// After returning from the system settings, the snapshot is refreshed automatically.
+console.log(checker.getSnapshot());
+
+checker.remove();
 ```
 
 #### openSettings

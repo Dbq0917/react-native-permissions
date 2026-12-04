@@ -74,6 +74,7 @@
     "typecheck": "tsc --noEmit",
     "build": "yarn clean && bob build",
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON 'src/**/*.test.ts'",
+    "test:babel": "node --experimental-loader ./scripts/ts-test-loader.mjs --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON 'src/**/*.test.ts'",
     "podspec-check": "node scripts/podspec-check.mts",
     "prepack": "prettier '**/*' -u -c && yarn lint && yarn typecheck && yarn test && yarn podspec-check && yarn build"
   },
